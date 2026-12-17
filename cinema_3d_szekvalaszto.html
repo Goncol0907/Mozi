@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINÉMA — 3D mozi székválasztó</title>
+<style>
+:root{color-scheme:dark;--bg:#090a12;--panel:#151622;--line:#303044;--purple:#824aff;--muted:#a0a0b4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#211936,#090a12 55%);color:#f4f2ff;font:14px Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}.brand{font-weight:900;letter-spacing:4px;font-size:19px}.brand b{color:#aa82ff}.sub,.muted,.hint{color:var(--muted)}.sub{font-size:10px;letter-spacing:2px;margin-top:4px}
+h1{font-size:25px;margin:0 0 6px}.meta{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.panel,.stat{background:#151622d9;border:1px solid var(--line);border-radius:14px}.stat{padding:14px}.stat small,.eyebrow{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px}.stat strong{display:block;font-size:23px;margin-top:5px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px}.panel{padding:14px}.scenehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.scenehead strong{font-size:15px}.controls{display:flex;gap:6px;flex-wrap:wrap}
+button{border:1px solid #3a3850;background:#1b1b2b;color:#e9e5ff;border-radius:9px;padding:9px 11px;cursor:pointer;font:inherit;font-size:12px;transition:.18s}button:hover{border-color:#9c7aff;background:#29213d}button.active,.primary{background:#713cff;border-color:#956bff;color:white}.primary{font-weight:700;width:100%;padding:13px;font-size:14px}.primary:disabled{opacity:.35;cursor:not-allowed}
+#viewport{height:470px;border-radius:11px;overflow:hidden;position:relative;background:radial-gradient(ellipse at center,#282039,#10111c 75%)}canvas{display:block;width:100%;height:100%}.tag{position:absolute;top:11px;left:11px;padding:7px 10px;background:#11121bdc;border:1px solid #454057;border-radius:8px;font-size:10px;pointer-events:none}.hint{text-align:center;font-size:11px;margin:10px 0 0}.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:13px;font-size:11px;color:#c3c0d0}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.filters button{font-size:11px}.rowline{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #303044;font-size:12px}.rowline:last-child{border:0}.seatlist{max-height:210px;overflow:auto;margin:8px 0 16px}.total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #39364d;padding-top:15px;margin-top:12px}.total strong{font-size:22px;color:#b69aff}.empty{color:var(--muted);font-size:12px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+#twoD{display:none;padding:14px}.screen2d{text-align:center;background:linear-gradient(90deg,#27203a,#7650ae,#27203a);padding:12px;border-radius:8px;margin:0 auto 22px;max-width:80%;letter-spacing:3px;font-size:11px}.seatgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}.seat2d{padding:0;aspect-ratio:1;border-radius:5px;font-size:10px;background:#287f7c}.seat2d.selected{background:#824aff}.seat2d.taken{background:#713c46;color:#ffb5bc}.seat2d.unavailable{background:#50515e;color:#bbb}.seat2d.filtered{opacity:.12}.row2d{display:grid;grid-template-columns:20px 1fr;gap:7px;align-items:center;margin:8px 0}.row2d label{font-size:10px;color:var(--muted)}
+footer{text-align:center;color:#77788d;font-size:10px;padding:22px}
+@media(max-width:800px){main{padding:13px}.layout{grid-template-columns:1fr}#viewport{height:380px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="brand">✦ CINÉMA<b>.</b></div><div class="sub">PREMIUM CINEMA EXPERIENCE</div></div><div class="meta">CINEMA HALL 01 · DOLBY ATMOS</div></header>
+<div><div class="eyebrow">MOST VETÍTETT</div><h1>Esti mozizás</h1><div class="meta">Válaszd ki a kedvenc helyeidet a 3D-s moziteremben.</div></div>
+<div class="stats"><div class="stat"><small>ÖSSZES HELY</small><strong>80</strong></div><div class="stat"><small>SZABAD HELY</small><strong id="freeCount" style="color:#54c6b0">—</strong></div><div class="stat"><small>KIVÁLASZTVA</small><strong id="selectedCount" style="color:#a77aff">0</strong></div></div>
+<div class="layout"><section class="panel">
+<div class="scenehead"><strong>✧ Moziterem nézet</strong><div class="controls"><button id="threeBtn" class="active">3D</button><button id="twoBtn">2D</button></div></div>
+<div id="viewport"><div class="tag">● INTERAKTÍV 3D NÉZET</div></div>
+<div id="twoD"><div class="screen2d">◀ MOZIVÁSZON ▶</div><div id="seatGrid"></div></div>
+<div class="legend"><span><i class="dot" style="background:#299e8b"></i>Szabad</span><span><i class="dot" style="background:#874bff"></i>Kiválasztott</span><span><i class="dot" style="background:#a64e5b"></i>Foglalt</span><span><i class="dot" style="background:#50515e"></i>Nem elérhető</span></div>
+<div class="hint">Húzd az egeret a forgatáshoz · Görgő a zoomhoz · Kattints a székekre</div>
+<div class="actions"><button id="reset">↻ Nézet visszaállítása</button><button id="zoomOut">− Zoom</button><button id="zoomIn">＋ Zoom</button><button id="front">Vászon felől</button></div>
+</section>
+<aside class="panel"><div class="eyebrow">ÜLŐHELY SZŰRÉSE</div><div class="filters" id="filters"><button class="active" data-filter="all">Összes</button><button data-filter="VIP">VIP</button><button data-filter="Standard">Standard</button><button data-filter="Economy">Economy</button></div>
+<div class="eyebrow" style="margin-top:18px">JEGYÁRAK</div>
+<div class="rowline"><span>VIP <span class="muted">· prémium közép</span></span><b>4 500 Ft</b></div><div class="rowline"><span>Standard</span><b>3 200 Ft</b></div><div class="rowline"><span>Economy</span><b>2 400 Ft</b></div>
+<div class="eyebrow" style="margin-top:20px">KIJELÖLT HELYEK <button id="clear" style="float:right;padding:3px 7px">Törlés ×</button></div><div id="seatList" class="seatlist empty">Még nem választottál helyet.</div>
+<div class="eyebrow">FOGLALÁS ÖSSZESÍTŐ</div><div class="rowline"><span class="muted">Kiválasztott helyek</span><span id="summaryCount">0 db</span></div><div class="rowline"><span class="muted">Részösszeg</span><span id="subtotal">0 Ft</span></div><div class="rowline"><span class="muted">Kezelési költség</span><span id="fee">0 Ft</span></div><div class="total"><b>Végösszeg</b><strong id="total">0 Ft</strong></div><button id="book" class="primary" disabled>Foglalás folytatása →</button><div id="message" class="hint">Válassz legalább egy szabad helyet!</div>
+</aside></div><footer>CINÉMA © 2026 · DEMÓ — A foglaltság és a fizetés szimulált.</footer>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const $=id=>document.getElementById(id),prices={VIP:4500,Standard:3200,Economy:2400},seats=[],selected=new Set();let filter='all';
+for(let r=0;r<8;r++)for(let c=0;c<10;c++){let zone=r>=5?'VIP':r>=2?'Standard':'Economy';let status=(r*13+c*7)%17===0?'taken':(r*9+c*3)%29===0?'unavailable':'free';seats.push({r,c,id:`${String.fromCharCode(65+r)}${c+1}`,zone,status});}
+const money=n=>n.toLocaleString('hu-HU')+' Ft';
+function update(){let chosen=seats.filter(s=>selected.has(s.id));$('selectedCount').textContent=chosen.length;$('freeCount').textContent=seats.filter(s=>s.status==='free').length;$('summaryCount').textContent=chosen.length+' db';$('seatList').innerHTML=chosen.length?chosen.map(s=>`<div class="rowline"><span>${s.r+1}. sor · ${s.c+1}. szék <span class="muted">(${s.zone})</span></span><b>${money(prices[s.zone])}</b></div>`).join(''):'Még nem választottál helyet.';$('seatList').classList.toggle('empty',!chosen.length);let sum=chosen.reduce((a,s)=>a+prices[s.zone],0),fee=chosen.length?350:0;$('subtotal').textContent=money(sum);$('fee').textContent=money(fee);$('total').textContent=money(sum+fee);$('book').disabled=!chosen.length;$('message').textContent=chosen.length?'A kiválasztott székek készen állnak.':'Válassz legalább egy szabad helyet!';$('seatGrid').innerHTML=seats.reduce((h,s)=>h+(s.c===0?`<div class="row2d"><label>${s.r+1}</label><div class="seatgrid">`:'')+`<button class="seat2d ${selected.has(s.id)?'selected':s.status}" data-id="${s.id}" style="${filter!=='all'&&filter!==s.zone?'opacity:.12':''}" title="${s.id}">${s.c+1}</button>`+(s.c===9?'</div></div>':''),'');document.querySelectorAll('.seat2d').forEach(b=>b.onclick=()=>toggle(b.dataset.id));refresh();}
+function toggle(id){let s=seats.find(s=>s.id===id);if(!s||s.status!=='free')return;selected.has(id)?selected.delete(id):selected.add(id);update();}
+$('clear').onclick=()=>{selected.clear();update()};$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));for(const m of seatMeshes)m.visible=filter==='all'||filter===m.userData.seat.zone;update();});
+$('book').onclick=()=>{$('message').textContent='✓ A demó foglalási összesítője elkészült. Valódi foglaláshoz szerver szükséges.';$('message').style.color='#80d9ba'};
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x11121d);scene.fog=new THREE.Fog(0x11121d,19,34);
+let camera=new THREE.PerspectiveCamera(48,1,.1,100),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;$('viewport').appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xb3b6ff,1.15));let key=new THREE.DirectionalLight(0xffe6d3,2.4);key.position.set(-5,12,8);key.castShadow=true;scene.add(key);let glow=new THREE.PointLight(0x7645ff,30,18);glow.position.set(0,5,-9);scene.add(glow);
+const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+function box(w,h,d,x,y,z,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
+box(15,.3,23,0,-.2,0,mat(0x282532));box(15,9,.35,0,4.2,-11.2,mat(0x25202f));box(.3,8,22,-7.5,3.8,0,mat(0x242330));box(.3,8,22,7.5,3.8,0,mat(0x242330));
+let screen=box(10.8,4.6,.12,0,5,-10.65,mat(0xddd8ff,.28));screen.material.emissive.setHex(0x5548a5);screen.material.emissiveIntensity=.3;box(11,.12,.25,0,2.6,-10.5,mat(0x8660ed));
+for(let i=0;i<6;i++){let p=new THREE.PointLight(0x815bff,7,8);p.position.set(-5+i*2,7,-9);scene.add(p);}
+const seatMeshes=[];
+for(const s of seats){let x=(s.c-4.5)*1.12,z=-6.2+s.r*1.65,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+let base=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.8),mat(0x22232e));base.position.y=.35;g.add(base);
+let back=new THREE.Mesh(new THREE.BoxGeometry(.76,1.02,.25),mat(0x35384c));back.position.set(0,1,-.26);back.castShadow=true;g.add(back);
+let cushion=new THREE.Mesh(new THREE.BoxGeometry(.73,.2,.72),mat(0x3e4056));cushion.position.set(0,.64,.04);cushion.castShadow=true;g.add(cushion);
+for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.BoxGeometry(.13,.45,.72),mat(0x4b4c60));arm.position.set(side*.44,.65,.02);g.add(arm);}
+let hit=new THREE.Mesh(new THREE.BoxGeometry(.92,1.5,.95),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.y=.85;hit.userData.seat=s;g.add(hit);seatMeshes.push(hit);}
+for(let i=0;i<8;i++){let l=new THREE.SpotLight(0xa58aff,25,15,.55,.65,1.5);l.position.set(-6.5+i*1.85,7,8);l.target.position.set(-6.5+i*1.85,0,0);scene.add(l,l.target);}
+let theta=0.25,phi=1.02,dist=16;function cam(){camera.position.set(Math.sin(theta)*dist,1.4+Math.sin(phi)*dist,Math.cos(theta)*dist);camera.lookAt(0,1.4,0);}cam();
+function refresh(){for(const m of seatMeshes){let s=m.userData.seat,col=selected.has(s.id)?0x945dff:s.status==='taken'?0x9c4a59:s.status==='unavailable'?0x51515e:s.zone==='VIP'?0x368b8d:s.zone==='Standard'?0x287f7c:0x397c91;m.parent.children.forEach(o=>{if(o.material&&o.material.color&&o!==m){if(o.geometry.type==='BoxGeometry'&&o.position.y===1)o.material.color.setHex(col);}});}}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=false,moved=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{down=true;moved=false;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;theta-=dx*.008;phi=Math.max(.15,Math.min(1.48,phi+dy*.008));lastX=e.clientX;lastY=e.clientY;cam()});
+renderer.domElement.addEventListener('pointerup',e=>{if(down&&!moved){let r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(seatMeshes);if(hits.length)toggle(hits[0].object.userData.seat.id);}down=false;});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(9,Math.min(27,dist+e.deltaY*.012));cam()},{passive:false});
+$('reset').onclick=()=>{theta=.25;phi=1.02;dist=16;cam()};$('zoomIn').onclick=()=>{dist=Math.max(9,dist-2);cam()};$('zoomOut').onclick=()=>{dist=Math.min(27,dist+2);cam()};$('front').onclick=()=>{theta=Math.PI;phi=.48;dist=21;cam()};
+function resize(){let w=$('viewport').clientWidth,h=$('viewport').clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe($('viewport'));resize();
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+$('threeBtn').onclick=()=>{$('viewport').style.display='block';$('twoD').style.display='none';$('threeBtn').classList.add('active');$('twoBtn').classList.remove('active')};$('twoBtn').onclick=()=>{$('viewport').style.display='none';$('twoD').style.display='block';$('twoBtn').classList.add('active');$('threeBtn').classList.remove('active')};
+update();
+</script></body></html>
